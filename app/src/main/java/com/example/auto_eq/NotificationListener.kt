@@ -32,6 +32,7 @@ class NotificationListener : NotificationListenerService() {
 
             if (title != null || artist != null) {
                 Log.d("AutoEQ", "Spotify (MediaSession) -> Titolo: $title | Artista: $artist")
+                NowPlayingState.update(title, artist)
                 return
             }
         }
@@ -41,6 +42,7 @@ class NotificationListener : NotificationListenerService() {
         val fallbackArtist = extras.getCharSequence(Notification.EXTRA_TEXT)
         if (fallbackTitle != null || fallbackArtist != null) {
             Log.d("AutoEQ", "Spotify (Extras) -> Titolo: $fallbackTitle | Artista: $fallbackArtist")
+            NowPlayingState.update(fallbackTitle?.toString(), fallbackArtist?.toString())
         }
     }
 }
