@@ -13,6 +13,7 @@ object EqManager {
     // Coprono: Bassi, Medio-bassi, Medi, Medio-alti, Alti
     private val bandCutoffs = floatArrayOf(120f, 460f, 1800f, 7000f, 20000f)
     private val handler = Handler(Looper.getMainLooper())
+    private var lastLevels: List<Float> = List(5) { 0f }
 
     fun attachToSession(sessionId: Int, isRetry: Boolean = false) {
         if (sessionId <= 0) return
@@ -41,6 +42,7 @@ object EqManager {
                 enabled = true
             }
             currentSessionId = sessionId
+            applyPresetDb(lastLevels)
             Log.d("AutoEQ", "DynamicsProcessing agganciato! Sessione=$sessionId")
         } catch (e: Exception) {
             currentSessionId = -1
@@ -59,19 +61,18 @@ object EqManager {
      * Applica i livelli direttamente in dB (es. listOf(4f, 2f, 0f, -1f, 3f)).
      */
     fun applyPresetDb(levelsDb: List<Float>) {
-        val processor = dp ?: run {
-            Log.w("AutoEQ", "EQ non ancora agganciato a nessuna sessione audio")
-            return
-        }
+        lastLevels = levelsDb  // salvato anche se l'EQ non è ancora pronto
+        val processor = dp ?: return
+        val headroom = (levelsDb.maxOrNull() ?: 0f).coerceAtLeast(0f)
 
         try {
-            processor.enabled = true
             for (i in bandCutoffs.indices) {
-                val gain = levelsDb.getOrElse(i) { 0f }.coerceIn(-15f, 15f)
-                val band = DynamicsProcessing.EqBand(true, bandCutoffs[i], gain)
-                processor.setPreEqBandAllChannelsTo(i, band)
+                val gain = (levelsDb.getOrElse(i) { 0f } - headroom).coerceIn(-15f, 15f)
+                processor.setPreEqBandAllChannelsTo(
+                    i, DynamicsProcessing.EqBand(true, bandCutoffs[i], gain)
+                )
             }
-            Log.d("AutoEQ", "Preset applicato: $levelsDb dB")
+            processor.enabled = true
         } catch (e: Exception) {
             Log.e("AutoEQ", "Errore applicazione preset", e)
         }
@@ -91,5 +92,11 @@ object EqManager {
             dp = null
             currentSessionId = -1
         }
+    }
+
+    fun detach(sessionId: Int) {
+        // Annulla l'eventuale retry di una sessione ormai chiusa
+        handler.removeCallbacksAndMessages(null)
+        if (sessionId == currentSessionId) release()
     }
 }

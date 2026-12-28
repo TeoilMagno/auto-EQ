@@ -20,7 +20,7 @@ class AudioSessionReceiver : BroadcastReceiver() {
             }
             AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
                 Log.d("AutoEQ", "Chiusa sessione audio Spotify: $sessionId")
-                EqManager.release()
+                EqManager.detach(sessionId)
             }
         }
     }

@@ -22,6 +22,7 @@ import com.example.auto_eq.ui.theme.AutoEQTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        GenreCache.init(this)
         enableEdgeToEdge()
         setContent {
             AutoEQTheme {
@@ -37,8 +38,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Greeting(
                             title = song.title,
-                            artist = song.artist,
-                            modifier = Modifier.padding(innerPadding)
+                            artist = song.artist
                         )
                         BoostBasses(
                             onClick = { EqManager.applyPresetDb(listOf(6f, 3f, 0f, -2f, -2f)) }
@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
                                 EqManager.applyPresetDb(levels)
                             }
                         )
+                        ClearGenreCache (
+                            onClick = { GenreCache.clear() }
+                        )
                     }
                 }
             }
@@ -63,16 +66,14 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Greeting(title: String? = null, artist: String? = null, modifier: Modifier = Modifier) {
+fun Greeting(title: String? = null, artist: String? = null) {
     if (title == null || artist == null) {
         Text(
-            text = "Non stai ascoltando nulla",
-            modifier = modifier
+            text = "Non stai ascoltando nulla"
         )
     } else {
         Text(
-            text = "Stai ascoltando\ntitolo: $title\ndi $artist",
-            modifier = modifier
+            text = "Stai ascoltando\ntitolo: $title\ndi $artist"
         )
     }
 }
@@ -90,6 +91,7 @@ fun GreetingPreview() {
             BoostHighs(onClick = {})
             ResetEQ(onClick = {})
             TestGenereFromPreset(onClick = {})
+            ClearGenreCache(onClick = {})
         }
     }
 }
@@ -119,5 +121,12 @@ fun ResetEQ(onClick: () -> Unit) {
 fun TestGenereFromPreset(onClick: () -> Unit) {
     Button( onClick = { onClick() }) {
         Text("Test Genere")
+    }
+}
+
+@Composable
+fun ClearGenreCache(onClick: () -> Unit) {
+    Button( onClick = { onClick() }) {
+        Text("Clear Genre Cache")
     }
 }

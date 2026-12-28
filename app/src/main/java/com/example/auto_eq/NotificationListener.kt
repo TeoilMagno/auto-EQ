@@ -16,6 +16,10 @@ class NotificationListener : NotificationListenerService() {
     // Un'unica istanza riusata (non crearne una nuova ogni volta)
     private val musicApi = MusicAPI()
 
+    override fun onCreate() {
+        super.onCreate()
+        GenreCache.init(this)
+    }
     private fun handleTrack(title: String?, artist: String?) {
         if (title == null || artist == null) return
 
@@ -27,7 +31,17 @@ class NotificationListener : NotificationListenerService() {
         if (currentKey == lastTrackKey) return
 
         lastTrackKey = currentKey
-        musicApi.search(title, artist)
+
+        musicApi.cancel()  // anche in caso di cache hit
+
+        val cachedGenre = GenreCache.get(title, artist)
+        if (cachedGenre != null) {
+            EqManager.applyPresetDb(PresetManager.getPresetForGenre(cachedGenre).second)
+            return
+        }
+
+        // In caso di errore, la prossima notifica riproverà
+        musicApi.search(title, artist) { lastTrackKey = null }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
