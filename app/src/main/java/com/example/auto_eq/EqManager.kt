@@ -1,62 +1,73 @@
 package com.example.auto_eq
 
-import android.media.audiofx.Equalizer
+import android.media.audiofx.DynamicsProcessing
 import android.util.Log
 
 object EqManager {
-    private var equalizer: Equalizer? = null
+    private var dp: DynamicsProcessing? = null
+
+    // Frequenze di taglio superiori per le 5 bande (in Hz)
+    // Coprono: Bassi, Medio-bassi, Medi, Medio-alti, Alti
+    private val bandCutoffs = floatArrayOf(120f, 460f, 1800f, 7000f, 20000f)
 
     fun attachToSession(sessionId: Int) {
         if (sessionId == 0) return
 
-        // Rilascia eventuale istanza precedente
         release()
 
         try {
-            equalizer = Equalizer(0, sessionId).apply {
+            val config = DynamicsProcessing.Config.Builder(
+                DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                2,                  // canali stereo (L/R)
+                true,               // usa Pre-EQ
+                bandCutoffs.size,   // 5 bande
+                false, 0,           // compressore multi-banda disattivo
+                false, 0,           // Post-EQ disattivo
+                false               // limiter disattivo
+            ).build()
+
+            dp = DynamicsProcessing(0, sessionId, config).apply {
+                for (i in bandCutoffs.indices) {
+                    val band = DynamicsProcessing.EqBand(true, bandCutoffs[i], 0f)
+                    setPreEqBandAllChannelsTo(i, band)
+                }
                 enabled = true
-                Log.d("AutoEQ", "EQ agganciato! Sessione=$sessionId, Bande=$numberOfBands, Range=${bandLevelRange.toList()}")
             }
+
+            Log.d("AutoEQ", "DynamicsProcessing agganciato! Sessione=$sessionId")
         } catch (e: Exception) {
-            Log.e("AutoEQ", "Errore inizializzazione Equalizer", e)
+            Log.e("AutoEQ", "Errore inizializzazione DynamicsProcessing", e)
         }
     }
 
     /**
-     * Applica i livelli in decibel (es. listOf(4f, 2f, 0f, -1f, 3f)).
-     * Android accetta millibel (1 dB = 100 mB).
+     * Applica i livelli direttamente in dB (es. listOf(4f, 2f, 0f, -1f, 3f)).
      */
     fun applyPresetDb(levelsDb: List<Float>) {
-        val eq = equalizer ?: run {
+        val processor = dp ?: run {
             Log.w("AutoEQ", "EQ non ancora agganciato a nessuna sessione audio")
             return
         }
 
-        val minMb = eq.bandLevelRange[0].toInt()
-        val maxMb = eq.bandLevelRange[1].toInt()
-
-        for (c in 0 until eq.numberOfBands) {
-            val db = levelsDb.getOrElse(c) { 0f }
-            val mb = (db * 100f).toInt().coerceIn(minMb, maxMb)
-            eq.setBandLevel(c.toShort(), mb.toShort())
+        try {
+            processor.enabled = true
+            for (i in bandCutoffs.indices) {
+                val gain = levelsDb.getOrElse(i) { 0f }.coerceIn(-15f, 15f)
+                val band = DynamicsProcessing.EqBand(true, bandCutoffs[i], gain)
+                processor.setPreEqBandAllChannelsTo(i, band)
+            }
+            Log.d("AutoEQ", "Preset applicato: $levelsDb dB")
+        } catch (e: Exception) {
+            Log.e("AutoEQ", "Errore applicazione preset", e)
         }
-        Log.d("AutoEQ", "Preset applicato: $levelsDb dB")
     }
 
     fun reset() {
-        val eq = equalizer ?: run {
-            Log.w("AutoEQ", "EQ non ancora agganciato a nessuna sessione audio")
-            return
-        }
-
-        for (i in 0 until eq.numberOfBands) {
-            eq.setBandLevel(i.toShort(), 0.toShort())
-        }
-        Log.d("AutoEQ", "EQ resettato a 0 dB su tutte le ${eq.numberOfBands} bande")
+        applyPresetDb(List(bandCutoffs.size) { 0f })
     }
 
     fun release() {
-        equalizer?.release()
-        equalizer = null
+        dp?.release()
+        dp = null
     }
 }

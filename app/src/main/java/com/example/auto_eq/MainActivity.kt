@@ -49,6 +49,12 @@ class MainActivity : ComponentActivity() {
                         ResetEQ (
                             onClick = { EqManager.reset() }
                         )
+                        TestGenereFromPreset(
+                            onClick = {
+                                val (matchedGenre, levels) = PresetManager.getPresetForGenre("italian trap")
+                                EqManager.applyPresetDb(levels)
+                            }
+                        )
                     }
                 }
             }
@@ -83,6 +89,7 @@ fun GreetingPreview() {
             BoostBasses(onClick = {})
             BoostHighs(onClick = {})
             ResetEQ(onClick = {})
+            TestGenereFromPreset(onClick = {})
         }
     }
 }
@@ -103,7 +110,14 @@ fun BoostHighs(onClick: () -> Unit) {
 
 @Composable
 fun ResetEQ(onClick: () -> Unit) {
-    Button( onClick = { EqManager.reset() }) {
+    Button( onClick = { onClick() }) {
         Text("Reset (Piatto)")
+    }
+}
+
+@Composable
+fun TestGenereFromPreset(onClick: () -> Unit) {
+    Button( onClick = { onClick() }) {
+        Text("Test Genere")
     }
 }
