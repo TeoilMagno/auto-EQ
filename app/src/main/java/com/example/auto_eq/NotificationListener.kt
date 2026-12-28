@@ -11,12 +11,29 @@ import android.util.Log
 
 class NotificationListener : NotificationListenerService() {
 
+    // Memorizza l'ultimo brano già inviato all'API
+    private var lastTrackKey: String? = null
+    // Un'unica istanza riusata (non crearne una nuova ogni volta)
+    private val musicApi = MusicAPI()
+
+    private fun handleTrack(title: String?, artist: String?) {
+        if (title == null || artist == null) return
+
+        // Aggiorna comunque la UI
+        NowPlayingState.update(title, artist)
+
+        // Chiama MusicBrainz SOLO se il brano è diverso dall'ultimo
+        val currentKey = "${title.trim()}|${artist.trim()}"
+        if (currentKey == lastTrackKey) return
+
+        lastTrackKey = currentKey
+        musicApi.search(title, artist)
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != "com.spotify.music") return
-
         val extras = sbn.notification.extras
 
-        // reads the metadata from the token MediaSession
         val token = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             extras.getParcelable(Notification.EXTRA_MEDIA_SESSION, MediaSession.Token::class.java)
         } else {
@@ -25,24 +42,22 @@ class NotificationListener : NotificationListenerService() {
         }
 
         if (token != null) {
-            val controller = MediaController(this, token)
-            val metadata = controller.metadata
+            val metadata = MediaController(this, token).metadata
             val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
             val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
 
             if (title != null || artist != null) {
                 Log.d("AutoEQ", "Spotify (MediaSession) -> Titolo: $title | Artista: $artist")
-                NowPlayingState.update(title, artist)
+                handleTrack(title, artist)
                 return
             }
         }
 
-        // fallback: tries to read title and artist from the notifications
-        val fallbackTitle = extras.getCharSequence(Notification.EXTRA_TITLE)
-        val fallbackArtist = extras.getCharSequence(Notification.EXTRA_TEXT)
+        val fallbackTitle = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        val fallbackArtist = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         if (fallbackTitle != null || fallbackArtist != null) {
             Log.d("AutoEQ", "Spotify (Extras) -> Titolo: $fallbackTitle | Artista: $fallbackArtist")
-            NowPlayingState.update(fallbackTitle?.toString(), fallbackArtist?.toString())
+            handleTrack(fallbackTitle, fallbackArtist)
         }
     }
 }
