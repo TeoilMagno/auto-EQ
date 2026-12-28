@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.auto_eq"
-        minSdk = 24
+        minSdk = 28
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"

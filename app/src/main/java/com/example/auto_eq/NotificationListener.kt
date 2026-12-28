@@ -55,7 +55,7 @@ class NotificationListener : NotificationListenerService() {
 
         val fallbackTitle = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val fallbackArtist = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-        if (fallbackTitle != null || fallbackArtist != null) {
+        if (fallbackTitle != null && fallbackArtist != null) {
             Log.d("AutoEQ", "Spotify (Extras) -> Titolo: $fallbackTitle | Artista: $fallbackArtist")
             handleTrack(fallbackTitle, fallbackArtist)
         }

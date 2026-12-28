@@ -36,8 +36,8 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Greeting(
-                            songTitle = song.title,
-                            songAuthor = song.artist,
+                            title = song.title,
+                            artist = song.artist,
                             modifier = Modifier.padding(innerPadding)
                         )
                         BoostBasses(
@@ -63,15 +63,15 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Greeting(songTitle: String? = null, songAuthor: String? = null, modifier: Modifier = Modifier) {
-    if (songTitle == null || songAuthor == null) {
+fun Greeting(title: String? = null, artist: String? = null, modifier: Modifier = Modifier) {
+    if (title == null || artist == null) {
         Text(
             text = "Non stai ascoltando nulla",
             modifier = modifier
         )
     } else {
         Text(
-            text = "Stai ascoltando\ntitolo: $songTitle\ndi $songAuthor",
+            text = "Stai ascoltando\ntitolo: $title\ndi $artist",
             modifier = modifier
         )
     }
@@ -85,7 +85,7 @@ fun GreetingPreview() {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Greeting(songTitle = "Titolo di esempio", songAuthor = "Artista di esempio")
+            Greeting(title = "Titolo di esempio", artist = "Artista di esempio")
             BoostBasses(onClick = {})
             BoostHighs(onClick = {})
             ResetEQ(onClick = {})

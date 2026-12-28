@@ -49,12 +49,23 @@ class MusicAPI {
                     val body = it.body?.string()
                     if (!it.isSuccessful) {
                         Log.e("AutoEQ", "Errore HTTP ${it.code}: $body")
-                        return
+                        return@use
                     }
 
-                    Log.d("AutoEQ", "Risposta OK: $body")
+                    if (body == null) {
+                        Log.e("AutoEQ", "Risposta vuota da MusicBrainz")
+                        return@use
+                    }
+
+                    // Qui body è garantito di tipo `String` (non nullable)
+                    val genre = PresetManager.extractBestGenreFromJson(body)
+                    val (presetName, levels) = PresetManager.getPresetForGenre(genre)
+
+                    Log.d("AutoEQ", "Genere estratto: $genre -> Preset: $presetName $levels")
+                    EqManager.applyPresetDb(levels)
                 }
             }
+
         })
     }
 }
