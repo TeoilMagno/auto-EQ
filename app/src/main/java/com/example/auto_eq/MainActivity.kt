@@ -4,8 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.example.auto_eq.ui.theme.AutoEQTheme
 
 class MainActivity : ComponentActivity() {
@@ -25,11 +29,27 @@ class MainActivity : ComponentActivity() {
                 val song by NowPlayingState.currentSong.collectAsState()
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        songTitle = song.title,
-                        songAuthor = song.artist,
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Greeting(
+                            songTitle = song.title,
+                            songAuthor = song.artist,
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                        BoostBasses(
+                            onClick = { EqManager.applyPresetDb(listOf(6f, 3f, 0f, -2f, -2f)) }
+                        )
+                        BoostHighs(
+                            onClick = { EqManager.applyPresetDb(listOf(-4f, -2f, 0f, 3f, 6f)) }
+                        )
+                        ResetEQ (
+                            onClick = { EqManager.reset() }
+                        )
+                    }
                 }
             }
         }
@@ -55,6 +75,35 @@ fun Greeting(songTitle: String? = null, songAuthor: String? = null, modifier: Mo
 @Composable
 fun GreetingPreview() {
     AutoEQTheme {
-        Greeting(songTitle = "Titolo di esempio", songAuthor = "Artista di esempio")
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Greeting(songTitle = "Titolo di esempio", songAuthor = "Artista di esempio")
+            BoostBasses(onClick = {})
+            BoostHighs(onClick = {})
+            ResetEQ(onClick = {})
+        }
+    }
+}
+
+@Composable
+fun BoostBasses(onClick: () -> Unit) {
+    Button(onClick = { onClick() }) {
+        Text("Boost Basses")
+    }
+}
+
+@Composable
+fun BoostHighs(onClick: () -> Unit) {
+    Button(onClick = { onClick() }) {
+        Text("Boost Highs")
+    }
+}
+
+@Composable
+fun ResetEQ(onClick: () -> Unit) {
+    Button( onClick = { EqManager.reset() }) {
+        Text("Reset (Piatto)")
     }
 }
