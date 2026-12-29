@@ -58,10 +58,10 @@ class MusicAPI {
 
     private fun fetch(
         id: Int, entity: String, query: String,
-        onError: () -> Unit, onBody: (String) -> Unit
+        onError: () -> Unit, attempt: Int = 0, onBody: (String) -> Unit
     ) {
-        // Aspetta il proprio turno invece di saltare la richiesta
-        val wait = (lastRequestMs + 1100 - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+        val rateWait = (lastRequestMs + 1100 - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+        val backoff = if (attempt == 0) 0L else 1000L shl attempt  // 2s, 4s, 8s
 
         main.postDelayed({
             lastRequestMs = SystemClock.elapsedRealtime()
@@ -71,28 +71,40 @@ class MusicAPI {
                 .header("User-Agent", "AutoEQ/1.0 (https://github.com/TeoilMagno)")
                 .build()
 
+            Log.d("AutoEQ", "Invio richiesta (tentativo ${attempt + 1}) -> ${request.url}")
+
             currentCall = client.newCall(request).also { call ->
                 call.enqueue(object : Callback {
-                    override fun onFailure(call: Call, e: IOException) = deliver(null)
-
-                    override fun onResponse(call: Call, response: Response) {
-                        val body = try {
-                            response.use { if (it.isSuccessful) it.body?.string() else null }
-                        } catch (e: IOException) {
-                            null
-                        }
-                        deliver(body)
+                    override fun onFailure(call: Call, e: IOException) {
+                        Log.e("AutoEQ", "Richiesta fallita o annullata: ${e.message}")
+                        deliver(null, retry = true)
                     }
 
-                    // Torna sul main thread e scarta le risposte vecchie
-                    private fun deliver(body: String?) {
+                    override fun onResponse(call: Call, response: Response) {
+                        Log.d("AutoEQ", "Risposta HTTP ${response.code}")
+                        val retry = response.code == 503 || response.code == 429
+                        try {
+                            response.use {
+                                deliver(if (it.isSuccessful) it.body?.string() else null, retry)
+                            }
+                        } catch (e: IOException) {
+                            deliver(null, retry = true)
+                        }
+                    }
+
+                    private fun deliver(body: String?, retry: Boolean) {
                         main.post {
-                            if (id != requestId) return@post
-                            if (body != null) onBody(body) else onError()
+                            if (id != requestId) return@post  // brano cambiato
+                            when {
+                                body != null -> onBody(body)
+                                retry && attempt < 3 ->
+                                    fetch(id, entity, query, onError, attempt + 1, onBody)
+                                else -> onError()
+                            }
                         }
                     }
                 })
             }
-        }, wait)
+        }, maxOf(rateWait, backoff))
     }
 }

@@ -20,6 +20,10 @@ class NotificationListener : NotificationListenerService() {
         super.onCreate()
         GenreCache.init(this)
     }
+
+    override fun onListenerConnected() {
+        Log.d("AutoEQ", "Listener notifiche connesso")
+    }
     private fun handleTrack(title: String?, artist: String?) {
         if (title == null || artist == null) return
 
@@ -36,12 +40,15 @@ class NotificationListener : NotificationListenerService() {
 
         val cachedGenre = GenreCache.get(title, artist)
         if (cachedGenre != null) {
+            Log.d("AutoEQ", "Cache HIT: $cachedGenre")
             EqManager.applyPresetDb(PresetManager.getPresetForGenre(cachedGenre).second)
             return
         }
 
         // In caso di errore, la prossima notifica riproverà
-        musicApi.search(title, artist) { lastTrackKey = null }
+        musicApi.search(title, artist) {
+            Log.w("AutoEQ", "Genere non recuperato per $title")
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
