@@ -19,6 +19,7 @@ class NotificationListener : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         GenreCache.init(this)
+        NightcoreDetector.init(this)
     }
 
     override fun onListenerConnected() {
@@ -37,6 +38,12 @@ class NotificationListener : NotificationListenerService() {
         lastTrackKey = currentKey
 
         musicApi.cancel()  // anche in caso di cache hit
+
+        if (NightcoreDetector.matches(title, artist)) {
+            GenreCache.put(title, artist, "nightcore")
+            NowPlayingState.setGenre("nightcore")
+            return
+        }
 
         val cachedGenre = GenreCache.get(title, artist)
         if (cachedGenre != null) {

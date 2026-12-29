@@ -19,6 +19,7 @@ object PresetManager {
         "grunge" to listOf(4f, 2f, 0f, 1f, 2f),
         "indie" to listOf(2f, 1f, 0f, 2f, 2f),
         "alternative" to listOf(3f, 1f, 0f, 2f, 2f),
+        "nightcore" to listOf(4f, 2f, 0f, 1f, 1f),
 
         // Pop
         "pop" to listOf(1f, 1f, 2f, 2f, 1f),

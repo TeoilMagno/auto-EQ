@@ -20,7 +20,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.auto_eq.ui.theme.AutoEQTheme
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
@@ -28,6 +30,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         GenreCache.init(this)
+        NightcoreDetector.init(this)
         enableEdgeToEdge()
         setContent {
             AutoEQTheme {
@@ -51,6 +54,28 @@ class MainActivity : ComponentActivity() {
                             NotificationPermissionButton()
                             Greeting(title = song.title, artist = song.artist)
                             song.genre?.let { Text("Genere: $it") }
+
+                            val title = song.title
+                            val artist = song.artist
+                            if (title != null && artist != null) {
+                                var marked by remember(artist) { mutableStateOf(NightcoreDetector.isMarked(artist)) }
+
+                                OutlinedButton(onClick = {
+                                    marked = !marked
+                                    NightcoreDetector.setMarked(artist, marked)
+                                    if (!marked) GenreCache.removeNightcore(artist)
+
+                                    if (NightcoreDetector.matches(title, artist)) {
+                                        GenreCache.put(title, artist, "nightcore")
+                                        NowPlayingState.setGenre("nightcore")
+                                    } else {
+                                        NowPlayingState.setGenre(GenreCache.get(title, artist))
+                                    }
+                                }) {
+                                    Text(if (marked) "Rimuovi artista nightcore" else "Questo artista fa nightcore")
+                                }
+                            }
+
                             EqualizerView()
                             Button(onClick = { showCache = true }) { Text("Brani in cache") }
 
@@ -94,17 +119,49 @@ fun Greeting(title: String? = null, artist: String? = null) {
 @Composable
 fun GreetingPreview() {
     AutoEQTheme {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Greeting(title = "Titolo di esempio", artist = "Artista di esempio")
-            BoostBasses(onClick = {})
-            BoostHighs(onClick = {})
-            ResetEQ(onClick = {})
-            TestGenereFromPreset(onClick = {})
-            ClearGenreCache(onClick = {})
-            EqualizerView()
+        val song by NowPlayingState.currentSong.collectAsState()
+        var showCache by rememberSaveable { mutableStateOf(false) }
+        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+            if (showCache) {
+                CacheScreen(
+                    onBack = { showCache = false },
+                    modifier = Modifier.padding(innerPadding)
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    NotificationPermissionButton()
+                    Greeting(title = song.title, artist = song.artist)
+                    song.genre?.let { Text("Genere: $it") }
+
+                    val title = song.title
+                    val artist = song.artist
+                    if (title != null && artist != null) {
+                        var marked by remember(artist) { mutableStateOf(NightcoreDetector.isMarked(artist)) }
+
+                        OutlinedButton( onClick = {} ) {
+                            Text(if (marked) "Rimuovi artista nightcore" else "Questo artista fa nightcore")
+                        }
+                    }
+
+                    EqualizerView()
+                    Button( onClick = {} ) {
+                        Text("Brani in cache")
+                    }
+
+                    // Pulsanti di test
+                    BoostBasses( onClick = {} )
+                    BoostHighs( onClick = {} )
+                    ResetEQ( onClick = {} )
+                    TestGenereFromPreset( onClick = {} )
+                    ClearGenreCache(onClick = {})
+                }
+            }
         }
     }
 }

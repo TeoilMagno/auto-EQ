@@ -16,6 +16,13 @@ object GenreCache {
 
     @Synchronized
     fun remove(key: String) { cache.remove(key); saveToDisk() }
+
+    @Synchronized
+    fun removeNightcore(artist: String) {
+        val suffix = "|${artist.trim().lowercase()}"
+        cache.entries.removeAll { it.key.endsWith(suffix) && it.value == "nightcore" }
+        saveToDisk()
+    }
     @Synchronized
     fun init(context: Context) {
         if (initialized) return
