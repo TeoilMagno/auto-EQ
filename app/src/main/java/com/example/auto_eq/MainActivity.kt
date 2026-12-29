@@ -20,6 +20,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.auto_eq.ui.theme.AutoEQTheme
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,41 +31,45 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             AutoEQTheme {
-                // Osserva automaticamente i cambiamenti del brano
                 val song by NowPlayingState.currentSong.collectAsState()
+                var showCache by rememberSaveable { mutableStateOf(false) }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Column(
-                        modifier = Modifier
-                            .padding(innerPadding)
-                            .padding(16.dp)
-                            .verticalScroll(rememberScrollState()),
+                    if (showCache) {
+                        CacheScreen(
+                            onBack = { showCache = false },
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .padding(innerPadding)
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            NotificationPermissionButton()
+                            Greeting(title = song.title, artist = song.artist)
+                            song.genre?.let { Text("Genere: $it") }
+                            EqualizerView()
+                            Button(onClick = { showCache = true }) { Text("Brani in cache") }
 
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Greeting(
-                            title = song.title,
-                            artist = song.artist
-                        )
-                        BoostBasses(
-                            onClick = { EqManager.applyPresetDb(listOf(6f, 3f, 0f, -2f, -2f)) }
-                        )
-                        BoostHighs(
-                            onClick = { EqManager.applyPresetDb(listOf(-4f, -2f, 0f, 3f, 6f)) }
-                        )
-                        ResetEQ (
-                            onClick = { EqManager.reset() }
-                        )
-                        TestGenereFromPreset(
-                            onClick = {
-                                val (matchedGenre, levels) = PresetManager.getPresetForGenre("italian trap")
-                                EqManager.applyPresetDb(levels)
-                            }
-                        )
-                        ClearGenreCache (
-                            onClick = { GenreCache.clear() }
-                        )
-                        EqualizerView()
+                            // Pulsanti di test
+                            BoostBasses(
+                                onClick = { EqManager.applyPresetDb(listOf(6f, 3f, 0f, -2f, -2f)) }
+                            )
+                            BoostHighs(
+                                onClick = { EqManager.applyPresetDb(listOf(-4f, -2f, 0f, 3f, 6f)) }
+                            )
+                            ResetEQ(onClick = { EqManager.reset() })
+                            TestGenereFromPreset(
+                                onClick = {
+                                    val (name, levels) = PresetManager.getPresetForGenre("italian trap")
+                                    EqManager.applyPresetDb(levels, name)
+                                }
+                            )
+                            ClearGenreCache(onClick = { GenreCache.clear() })
+                        }
                     }
                 }
             }

@@ -41,7 +41,7 @@ class NotificationListener : NotificationListenerService() {
         val cachedGenre = GenreCache.get(title, artist)
         if (cachedGenre != null) {
             Log.d("AutoEQ", "Cache HIT: $cachedGenre")
-            EqManager.applyPresetDb(PresetManager.getPresetForGenre(cachedGenre).second)
+            NowPlayingState.setGenre(cachedGenre)
             return
         }
 

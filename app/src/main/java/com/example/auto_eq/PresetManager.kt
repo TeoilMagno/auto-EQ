@@ -39,7 +39,7 @@ object PresetManager {
         "latin" to listOf(3f, 1f, 0f, 2f, 3f),
 
         // Elettronica
-        "electronic" to listOf(4f, 2f, -1f, 2f, 3f),
+        "electronic" to listOf(5f, 1f, -1f, 1f, 4f),
         "house" to listOf(5f, 2f, -1f, 1f, 3f),
         "techno" to listOf(5f, 2f, -2f, 1f, 3f),
         "trance" to listOf(4f, 1f, -1f, 2f, 4f),

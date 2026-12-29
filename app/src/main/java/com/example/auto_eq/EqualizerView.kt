@@ -21,6 +21,7 @@ private const val MAX_DB = 10f
 @Composable
 fun EqualizerView() {
     val levels by EqManager.levels.collectAsState()
+    val selected by EqManager.presetName.collectAsState()
     val current by rememberUpdatedState(levels)
     val color = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.outlineVariant
@@ -30,11 +31,13 @@ fun EqualizerView() {
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("flat", "rock", "pop", "hip hop", "jazz", "classical").forEach { name ->
-                val preset = PresetManager.getPresetForGenre(name).second
+            val names = listOf("flat", "rock", "pop", "hip hop", "electronic", "jazz", "classical")
+            (names + listOfNotNull(selected)).distinct().forEach { name ->
                 FilterChip(
-                    selected = levels == preset,
-                    onClick = { EqManager.applyPresetDb(preset) },
+                    selected = selected == name,
+                    onClick = {
+                        EqManager.applyPresetDb(PresetManager.getPresetForGenre(name).second, name)
+                    },
                     label = { Text(name) }
                 )
             }

@@ -51,9 +51,7 @@ class MusicAPI {
 
     private fun apply(title: String, artist: String, genre: String?) {
         if (genre != null) GenreCache.put(title, artist, genre)
-        val (preset, levels) = PresetManager.getPresetForGenre(genre)
-        Log.d("AutoEQ", "Genere: $genre -> Preset: $preset $levels")
-        EqManager.applyPresetDb(levels)
+        NowPlayingState.setGenre(genre)
     }
 
     private fun fetch(

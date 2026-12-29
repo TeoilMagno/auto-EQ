@@ -12,6 +12,11 @@ object GenreCache {
     private var initialized = false
 
     @Synchronized
+    fun getAll(): Map<String, String> = cache.toMap()
+
+    @Synchronized
+    fun remove(key: String) { cache.remove(key); saveToDisk() }
+    @Synchronized
     fun init(context: Context) {
         if (initialized) return
         cacheFile = File(context.applicationContext.filesDir, FILE_NAME)

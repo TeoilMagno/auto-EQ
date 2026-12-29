@@ -15,6 +15,8 @@ object EqManager {
     private val bandCutoffs = floatArrayOf(120f, 460f, 1800f, 7000f, 20000f)
     private val handler = Handler(Looper.getMainLooper())
     private val _levels = MutableStateFlow(List(5) { 0f })
+    private val _presetName = MutableStateFlow<String?>(null)
+    val presetName = _presetName.asStateFlow()
     val levels = _levels.asStateFlow()
 
     fun attachToSession(sessionId: Int, isRetry: Boolean = false) {
@@ -44,7 +46,7 @@ object EqManager {
                 enabled = true
             }
             currentSessionId = sessionId
-            applyPresetDb(_levels.value)
+            applyPresetDb(_levels.value, _presetName.value)
             Log.d("AutoEQ", "DynamicsProcessing agganciato! Sessione=$sessionId")
         } catch (e: Exception) {
             currentSessionId = -1
@@ -62,7 +64,9 @@ object EqManager {
     /**
      * Applica i livelli direttamente in dB (es. listOf(4f, 2f, 0f, -1f, 3f)).
      */
-    fun applyPresetDb(levelsDb: List<Float>) {
+    fun applyPresetDb(levelsDb: List<Float>, name: String? = null) {
+        _presetName.value = name   // null = modifica manuale
+        _levels.value = levelsDb
         _levels.value = levelsDb  // salvato anche se l'EQ non è ancora pronto
         val processor = dp ?: return
         val headroom = (levelsDb.maxOrNull() ?: 0f).coerceAtLeast(0f)
@@ -80,9 +84,7 @@ object EqManager {
         }
     }
 
-    fun reset() {
-        applyPresetDb(List(bandCutoffs.size) { 0f })
-    }
+    fun reset() = applyPresetDb(List(bandCutoffs.size) { 0f }, "flat")
 
     fun release() {
         try {
